@@ -2,8 +2,11 @@ use std::fs::File;
 use std::io::prelude::*;
 use std::str::Split;
 
-use reqwest::{self, Response};
-use serde::{Deserialize, Serialize};
+use reqwest::{self};
+
+use crate::structs::Projects;
+
+mod structs;
 
 #[macro_use]
 extern crate rocket;
@@ -11,7 +14,7 @@ extern crate rocket;
 const RST: &str = "\x1B[0m";
 
 const BLUE: &str = "\x1B[34m";
-const RED: &str = "\x1B[31m";
+// const RED: &str = "\x1B[31m";
 const CYAN: &str = "\x1B[36m";
 
 const MAX_LINE_LENGTH: usize = 32;
@@ -19,21 +22,6 @@ const WEBSITE_HEADER: &str = "\
 \t.----------------.
 \t|    PadjokeJ    |
 \t'----------------'";
-
-#[derive(Deserialize, Serialize)]
-struct Projects {
-    Projects: Vec<Project>,
-}
-
-#[derive(Deserialize, Serialize)]
-struct Project {
-    Id: String,
-    Title: String,
-    Description: String,
-    Image: String,
-    URL: String,
-    Tech: String,
-}
 
 fn shorten(s: &str, len: usize) -> String {
     let mut short: String = String::new();
@@ -97,14 +85,14 @@ async fn projects() -> String {
             let mut titles: Vec<String> = Vec::new();
 
             let mut mt = 0;
-            let len = v.Projects.len();
+            let len = v.projects.len();
 
-            for p in &v.Projects {
+            for p in &v.projects {
                 let mut l = String::new();
 
                 l.push_str(" => ");
                 l.push_str(BLUE);
-                l.push_str(p.Title.as_str());
+                l.push_str(p.title.as_str());
                 l.push_str(RST);
 
                 titles.push(l.clone());
@@ -114,7 +102,7 @@ async fn projects() -> String {
                 l.clear();
 
                 l.push('\t');
-                l.push_str(p.Description.as_str());
+                l.push_str(p.description.as_str());
 
                 l.push('\n');
 
@@ -130,7 +118,7 @@ async fn projects() -> String {
 
                 s.push_str(" - ");
                 s.push_str(CYAN);
-                s.push_str(v.Projects[i].URL.as_str());
+                s.push_str(v.projects[i].u_r_l.as_str());
                 s.push_str(RST);
 
                 s.push('\n');
