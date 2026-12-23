@@ -16,3 +16,10 @@ pub struct Project {
     pub u_r_l: String,
     pub tech: String,
 }
+
+#[derive(Deserialize, Serialize)]
+pub struct Social {
+    pub name: String,
+    pub icon: String,
+    pub href: String,
+}

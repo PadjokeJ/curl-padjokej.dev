@@ -1,10 +1,10 @@
-use std::fs::File;
 use std::io::prelude::*;
 use std::str::Split;
+use std::{fmt::Display, fs::File};
 
 use reqwest::{self};
 
-use crate::structs::Projects;
+use crate::structs::{Projects, Social};
 
 mod structs;
 
@@ -23,7 +23,8 @@ const WEBSITE_HEADER: &str = "\
 \t|    PadjokeJ    |
 \t'----------------'";
 
-fn shorten(s: &str, len: usize) -> String {
+fn shorten<T: Display>(s: T, len: usize) -> String {
+    let s = s.to_string();
     let mut short: String = String::new();
 
     let s = s.split(' ');
@@ -132,15 +133,40 @@ async fn projects() -> String {
 }
 
 #[get("/socials")]
-fn socials() -> String {
-    let route: &str = "/socials:";
-    let mut socials = read_file("socials.txt");
+async fn socials() -> String {
+    let route: &str = "/socials:\n\n";
 
-    socials = socials.replace("{cyan}", CYAN);
-    socials = socials.replace("{reset}", RST);
-    socials = socials.replace("{blue}", BLUE);
+    let res = reqwest::get("https://padjokej.dev/socials.json").await;
 
-    format!("{}\n{}\n", route, socials)
+    match res {
+        Err(_) => shorten(
+            route.to_owned() + "Error rendering socials page",
+            MAX_LINE_LENGTH,
+        ),
+        Ok(r) => {
+            let body = r.text().await;
+
+            match body {
+                Err(_) => shorten(
+                    route.to_owned() + "Error rendering socials page",
+                    MAX_LINE_LENGTH,
+                ),
+                Ok(s) => serde_json::from_str::<Vec<Social>>(&s).map_or(
+                    shorten(
+                        route.to_owned() + "Error serializing socials.json".into(),
+                        MAX_LINE_LENGTH,
+                    ),
+                    |v| {
+                        v.iter()
+                            .map(|s| {
+                                format!("\t=> {BLUE} {}{RST} :\n\t\t{CYAN}{}{RST}", s.name, s.href)
+                            })
+                            .fold(route.into(), |s, n| format!("{s}{n}\n"))
+                    },
+                ),
+            }
+        }
+    }
 }
 
 #[get("/")]
